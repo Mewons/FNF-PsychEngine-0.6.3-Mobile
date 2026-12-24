@@ -14,7 +14,7 @@ class DiscordState extends MusicBeatState
 	var msgs:FlxTypedGroup<FlxSprite>;
 	var hint:FlxText;
 	var index:Int = 0;
-	var wait:Float = 1;
+	var wait:Float = 2;
 	var nextY:Float = 60;
 	var leaving:Bool = false;
 
@@ -23,7 +23,7 @@ class DiscordState extends MusicBeatState
 		var raw:String = null;
 		try { raw = Paths.getTextFromFile('data/discord.txt'); } catch(e:Dynamic) {}
 		if (raw == null || raw.trim().length == 0)
-			raw = "Christoldo: Oe, juegas Roblox?\nTu: Ya, de una\nChristoldo: Entra a este: NOMBRE DEL JUEGO";
+			raw = "Chris: Jugamos?\nTu: Dale";
 
 		for (line in raw.split('\n'))
 			if (line.indexOf(':') > 0) lines.push(line.trim());
@@ -64,16 +64,12 @@ class DiscordState extends MusicBeatState
 			hint.text = 'Toca para salir';
 			if (tap) leave();
 		}
-		else if (isMine(nameOf(lines[index])))   // 67
-{
-	hint.text = 'Toca para responder';
-	if (tap) showMessage();
-}                                        // 71
 		else
 		{
-			hint.text = nameOf(lines[index]) + ' esta escribiendo...';
+			var who:String = nameOf(lines[index]);
+			hint.text = who.toLowerCase() == 'tu' ? '' : who + ' esta escribiendo...';
 			wait -= elapsed;
-			if (wait <= 0 || tap) showMessage();
+			if (wait <= 0) showMessage();
 		}
 	}
 
@@ -82,10 +78,9 @@ class DiscordState extends MusicBeatState
 		var line:String = lines[index];
 		var who:String = nameOf(line);
 		var text:String = line.substr(line.indexOf(':') + 1).trim();
-		var mine:Bool = isMine(who);
+		var mine:Bool = who.toLowerCase() == 'tu';
 
-		var avatar = new FlxSprite(260, nextY);
-		avatar.makeGraphic(44, 44, mine ? 0xFF5865F2 : 0xFFFFFFFF);
+		var avatar = avatarSprite(260, nextY, who, mine ? 0xFF5865F2 : 0xFFFFFFFF);
 		var name = label(322, nextY, who, 20, mine ? 0xFF8EA1FF : 0xFFFFFFFF);
 		var body = label(322, nextY + 26, text, 22, 0xFFDBDEE1, 680);
 		msgs.add(avatar);
@@ -102,13 +97,37 @@ class DiscordState extends MusicBeatState
 
 		FlxG.sound.play(Paths.sound('scrollMenu'));
 		index++;
-		wait = 1.5;
 
-		if (index >= lines.length)
+		if (index < lines.length)
+			wait = 2.5 + lines[index].length * 0.05;
+		else
 		{
 			FlxG.save.data.robloxUnlocked = true;
 			FlxG.save.flush();
 		}
+	}
+
+	function avatarSprite(x:Float, y:Float, who:String, color:Int):FlxSprite
+	{
+		var s = new FlxSprite(x, y);
+		s.makeGraphic(88, 88, 0x00000000, true);
+		var pfp = Paths.image('discord/' + who.toLowerCase());
+		for (px in 0...88)
+			for (py in 0...88)
+			{
+				var dx:Float = px - 43.5;
+				var dy:Float = py - 43.5;
+				if (dx * dx + dy * dy > 44 * 44) continue;
+				var c:Int = color;
+				if (pfp != null)
+					c = pfp.bitmap.getPixel32(Std.int(px * pfp.width / 88), Std.int(py * pfp.height / 88));
+				s.pixels.setPixel32(px, py, c);
+			}
+		s.dirty = true;
+		s.setGraphicSize(44, 44);
+		s.updateHitbox();
+		s.antialiasing = true;
+		return s;
 	}
 
 	function background():FlxSprite
@@ -130,13 +149,10 @@ class DiscordState extends MusicBeatState
 	function nameOf(line:String):String
 		return line.substr(0, line.indexOf(':')).trim();
 
-	function isMine(who:String):Bool
-		return who.toLowerCase() == 'tu';
-
 	function label(x:Float, y:Float, value:String, size:Int, color:Int, width:Float = 0):FlxText
 	{
 		var t = new FlxText(x, y, width, value, size);
-		t.setFormat(Paths.font("vcr.ttf"), size, color);
+		t.setFormat(Paths.font("discord.ttf"), size, color);
 		return t;
 	}
 }
